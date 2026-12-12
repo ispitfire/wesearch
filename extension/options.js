@@ -1,4 +1,4 @@
-import { validateEngineList, withKeyword } from './engines.js';
+const { validateEngineList, withKeyword } = globalThis.wesearchEngines;
 
 const api = globalThis.browser ?? chrome;
 const $ = (id) => document.getElementById(id);

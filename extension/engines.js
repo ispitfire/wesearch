@@ -1,6 +1,8 @@
-// Engine-list validation and declarativeNetRequest rule generation, shared by background and options.
+// Engine-list validation and declarativeNetRequest rule generation, shared by background, options and tests.
+// Classic script (no `export`): Safari does not support module background scripts.
+(() => {
 
-export const WATCHED_HOSTS = [
+const WATCHED_HOSTS = [
   { host: 'www.google.com', path: '/search', param: 'q' },
   { host: 'www.bing.com', path: '/search', param: 'q' },
   { host: 'duckduckgo.com', path: '/', param: 'q' },
@@ -11,7 +13,7 @@ export const WATCHED_HOSTS = [
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 
-export function validateEngineList(data) {
+function validateEngineList(data) {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Not a wesearch engine list.' };
   if (data.version !== 1) return { ok: false, error: 'Unsupported version (expected 1).' };
   if (!Array.isArray(data.engines)) return { ok: false, error: '"engines" must be a list.' };
@@ -33,12 +35,12 @@ export function validateEngineList(data) {
   };
 }
 
-export function withKeyword(list, index, keyword) {
+function withKeyword(list, index, keyword) {
   const engines = list.engines.map((e, i) => (i === index ? { ...e, keyword } : { ...e }));
   return validateEngineList({ ...list, engines });
 }
 
-export function buildRules(engines) {
+function buildRules(engines) {
   const rules = [];
   for (const { host, path, param } of WATCHED_HOSTS) {
     for (const engine of engines) {
@@ -60,3 +62,6 @@ export function buildRules(engines) {
   }
   return rules;
 }
+
+globalThis.wesearchEngines = { WATCHED_HOSTS, validateEngineList, withKeyword, buildRules };
+})();

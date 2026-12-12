@@ -1,4 +1,6 @@
-import { buildRules, validateEngineList } from './engines.js';
+// Chrome runs this as a service worker (load engines.js here); Safari loads engines.js first via manifest "scripts".
+if (typeof importScripts === 'function' && !globalThis.wesearchEngines) importScripts('engines.js');
+const { buildRules, validateEngineList } = globalThis.wesearchEngines;
 
 const api = globalThis.browser ?? chrome;
 

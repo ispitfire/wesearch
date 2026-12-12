@@ -49,7 +49,12 @@ extension EngineList {
 
     public static let defaults: EngineList = {
         // The bundled defaults are part of the build; failing to load them is a programmer error.
-        let url = Bundle.module.url(forResource: "default-engines", withExtension: "json")!
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main // compiled straight into the app target, which bundles the JSON
+        #endif
+        let url = bundle.url(forResource: "default-engines", withExtension: "json")!
         return try! decode(Data(contentsOf: url))
     }()
 }

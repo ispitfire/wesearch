@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateEngineList, withKeyword, buildRules } from '../engines.js';
+import '../engines.js';
+const { validateEngineList, withKeyword, buildRules } = globalThis.wesearchEngines;
 
 const defaults = JSON.parse(readFileSync(new URL('../default-engines.json', import.meta.url)));
 const rules = buildRules(defaults.engines);
