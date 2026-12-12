@@ -150,3 +150,50 @@ test('every {query} in the engine URL is filled', () => {
   const r = buildRules([{ keyword: 'e', name: 'E', url: 'https://e.example/s?q={query}&alt={query}' }]);
   assert.equal(apply(r, 'https://www.bing.com/search?q=e+apple'), 'https://e.example/s?q=apple&alt=apple');
 });
+
+const { addEngine, removeEngine, freeKeyword, isAdded } = globalThis.wesearchEngines;
+const catalog = JSON.parse(readFileSync(new URL('../catalog.json', import.meta.url)));
+
+test('catalogue entries are valid web engines', () => {
+  for (const c of catalog.engines) {
+    const r = validateEngineList({ version: 1, engines: [{ keyword: c.keywords[0], name: c.name, url: c.url }] });
+    assert.ok(r.ok, `${c.name}: ${r.error}`);
+  }
+});
+
+test('adding takes the first free keyword, then falls back to the name', () => {
+  const brave = { name: 'Brave', keywords: ['b'], url: 'https://search.brave.com/search?q={query}' };
+  assert.equal(freeKeyword(defaults, brave), 'brave'); // Bing has b
+  const yt = { name: 'YouTube Music', keywords: ['yt', 'ytm'], url: 'https://music.youtube.com/search?q={query}' };
+  assert.equal(freeKeyword(defaults, yt), 'ytm');
+  const r = addEngine(defaults, brave);
+  assert.ok(r.ok);
+  assert.deepEqual(r.list.engines.at(-1), { keyword: 'brave', name: 'Brave', url: brave.url });
+  assert.equal(freeKeyword(r.list, { name: 'Brave', keywords: ['b'], url: 'https://x/?q={query}' }), 'brave2');
+});
+
+test('adding a custom engine validates it', () => {
+  assert.equal(addEngine(defaults, { name: 'Evil', keywords: ['ev'], url: 'file:///{query}' }).ok, false);
+  assert.equal(addEngine(defaults, { name: 'Dup', keywords: ['g'], url: 'https://a/?q={query}' }, 'g').ok, false);
+});
+
+test('engines already in the list are recognised by URL', () => {
+  assert.equal(isAdded(defaults, 'https://www.bing.com/search?q={query}'), true);
+  assert.equal(isAdded(defaults, 'https://youtube.com/results?search_query={query}'), true); // www. ignored
+  assert.equal(isAdded(defaults, 'https://kagi.com/search?q={query}'), false);
+});
+
+test('removing keeps at least one engine', () => {
+  const r = removeEngine(defaults, 1);
+  assert.ok(r.ok);
+  assert.equal(r.list.engines.length, defaults.engines.length - 1);
+  const one = { version: 1, engines: [defaults.engines[0]] };
+  assert.equal(removeEngine(one, 0).ok, false);
+});
+
+test('engine count is capped so the browser accepts every redirect rule', () => {
+  const many = Array.from({ length: 61 }, (_, i) => ({ keyword: `k${i}`, name: `E${i}`, url: 'https://e/?q={query}' }));
+  assert.equal(validateEngineList({ version: 1, engines: many }).ok, false);
+  assert.equal(validateEngineList({ version: 1, engines: many.slice(0, 60) }).ok, true);
+  assert.equal(validateEngineList({ version: 1, engines: [] }).ok, false);
+});

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "wesearch",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Type a keyword before your search (\"g apple\", \"ddg apple\") to search with that engine.",
   "permissions": [
     "declarativeNetRequestWithHostAccess",
@@ -28,6 +28,6 @@
     "page": "options.html"
   },
   "action": {
-    "default_title": "wesearch engines"
+    "default_title": "WeSearch engines"
   }
 }

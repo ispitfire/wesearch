@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "engines": [
+    {
+      "name": "AnkiWeb",
+      "keywords": [
+        "anki"
+      ],
+      "url": "https://ankiweb.net/search?q={query}"
+    },
+    {
+      "name": "Brave",
+      "keywords": [
+        "b"
+      ],
+      "url": "https://search.brave.com/search?q={query}"
+    },
+    {
+      "name": "ChatGPT",
+      "keywords": [
+        "gpt",
+        "chatgpt"
+      ],
+      "url": "https://chatgpt.com/?q={query}"
+    },
+    {
+      "name": "Claude",
+      "keywords": [
+        "cld",
+        "claude"
+      ],
+      "url": "https://claude.ai/new?q={query}"
+    },
+    {
+      "name": "Dictionary.com",
+      "keywords": [
+        "define"
+      ],
+      "url": "https://www.dictionary.com/browse/{query}"
+    },
+    {
+      "name": "DuckDuckGo",
+      "keywords": [
+        "d",
+        "ddg"
+      ],
+      "url": "https://duckduckgo.com/?q={query}"
+    },
+    {
+      "name": "DuckDuckGo AI Chat",
+      "keywords": [
+        "ddgchat"
+      ],
+      "url": "https://duckduckgo.com/?q={query}&ia=chat&bang=true"
+    },
+    {
+      "name": "Duolingo",
+      "keywords": [
+        "duo"
+      ],
+      "url": "https://www.duolingo.com/search?q={query}"
+    },
+    {
+      "name": "Ecosia",
+      "keywords": [
+        "es",
+        "ecosia"
+      ],
+      "url": "https://www.ecosia.org/search?q={query}"
+    },
+    {
+      "name": "Exa AI",
+      "keywords": [
+        "exa"
+      ],
+      "url": "https://exa.ai/search?q={query}"
+    },
+    {
+      "name": "Genspark",
+      "keywords": [
+        "genspark"
+      ],
+      "url": "https://www.genspark.ai/search?query={query}"
+    },
+    {
+      "name": "GitHub Search",
+      "keywords": [
+        "gh"
+      ],
+      "url": "https://github.com/search?q={query}"
+    },
+    {
+      "name": "Glowstery",
+      "keywords": [
+        "glo"
+      ],
+      "url": "https://glowstery.com/search?q={query}"
+    },
+    {
+      "name": "Google",
+      "keywords": [
+        "g",
+        "google"
+      ],
+      "url": "https://www.google.com/search?q={query}"
+    },
+    {
+      "name": "Google Images",
+      "keywords": [
+        "img"
+      ],
+      "url": "https://www.google.com/search?tbm=isch&q={query}"
+    },
+    {
+      "name": "Google Maps",
+      "keywords": [
+        "map"
+      ],
+      "url": "https://www.google.com/maps/search/?api=1&query={query}"
+    },
+    {
+      "name": "Google News",
+      "keywords": [
+        "news",
+        "gnews"
+      ],
+      "url": "https://www.google.com/search?q={query}&tbm=nws"
+    },
+    {
+      "name": "Google Translate",
+      "keywords": [
+        "translate"
+      ],
+      "url": "https://translate.google.com/?sl=auto&tl=en&text={query}"
+    },
+    {
+      "name": "Greasy Fork",
+      "keywords": [
+        "gfork"
+      ],
+      "url": "https://greasyfork.org/en/scripts?q={query}"
+    },
+    {
+      "name": "Kagi",
+      "keywords": [
+        "kagi"
+      ],
+      "url": "https://kagi.com/search?q={query}"
+    },
+    {
+      "name": "MDN Web Docs",
+      "keywords": [
+        "mdn"
+      ],
+      "url": "https://developer.mozilla.org/en-US/search?q={query}"
+    },
+    {
+      "name": "Microsoft Bing",
+      "keywords": [
+        "bing"
+      ],
+      "url": "https://www.bing.com/search?q={query}"
+    },
+    {
+      "name": "Microsoft Copilot",
+      "keywords": [
+        "copilot"
+      ],
+      "url": "https://www.bing.com/search?showconv=1&sendquery=1&q={query}"
+    },
+    {
+      "name": "npm",
+      "keywords": [
+        "npm"
+      ],
+      "url": "https://www.npmjs.com/search?q={query}"
+    },
+    {
+      "name": "Perplexity",
+      "keywords": [
+        "pp",
+        "perplexity"
+      ],
+      "url": "https://www.perplexity.ai/search?q={query}"
+    },
+    {
+      "name": "Piped",
+      "keywords": [
+        "piped"
+      ],
+      "url": "https://piped.kavin.rocks/results?search_query={query}"
+    },
+    {
+      "name": "Presearch",
+      "keywords": [
+        "presearch"
+      ],
+      "url": "https://presearch.com/search?q={query}"
+    },
+    {
+      "name": "Quizlet",
+      "keywords": [
+        "quiz"
+      ],
+      "url": "https://quizlet.com/subject/{query}/"
+    },
+    {
+      "name": "Reddit",
+      "keywords": [
+        "reddit"
+      ],
+      "url": "https://www.reddit.com/search?q={query}"
+    },
+    {
+      "name": "Spotify",
+      "keywords": [
+        "spotify"
+      ],
+      "url": "https://open.spotify.com/search/{query}"
+    },
+    {
+      "name": "Stack Overflow",
+      "keywords": [
+        "so"
+      ],
+      "url": "https://stackoverflow.com/search?q={query}"
+    },
+    {
+      "name": "TechRepublic",
+      "keywords": [
+        "techrepublic"
+      ],
+      "url": "https://www.techrepublic.com/search?q={query}"
+    },
+    {
+      "name": "TikTok",
+      "keywords": [
+        "tt",
+        "tiktok"
+      ],
+      "url": "https://www.tiktok.com/search?q={query}"
+    },
+    {
+      "name": "Time.is",
+      "keywords": [
+        "time"
+      ],
+      "url": "https://time.is/{query}"
+    },
+    {
+      "name": "Weather.com",
+      "keywords": [
+        "weather"
+      ],
+      "url": "https://weather.com/weather/search/?where={query}"
+    },
+    {
+      "name": "Whoogle",
+      "keywords": [
+        "whoogle"
+      ],
+      "url": "https://whoogle.sdf.org/search?q={query}"
+    },
+    {
+      "name": "Wikipedia",
+      "keywords": [
+        "w",
+        "wiki"
+      ],
+      "url": "https://en.wikipedia.org/wiki/{query}"
+    },
+    {
+      "name": "WolframAlpha",
+      "keywords": [
+        "calc"
+      ],
+      "url": "https://www.wolframalpha.com/input/?i={query}"
+    },
+    {
+      "name": "Yahoo!",
+      "keywords": [
+        "yh",
+        "yahoo"
+      ],
+      "url": "https://search.yahoo.com/search?p={query}"
+    },
+    {
+      "name": "Yandex",
+      "keywords": [
+        "yd",
+        "yandex"
+      ],
+      "url": "https://yandex.com/search?text={query}"
+    },
+    {
+      "name": "You.com",
+      "keywords": [
+        "y",
+        "you"
+      ],
+      "url": "https://you.com/search?q={query}"
+    },
+    {
+      "name": "YouTube",
+      "keywords": [
+        "yt",
+        "youtube"
+      ],
+      "url": "https://www.youtube.com/results?search_query={query}"
+    }
+  ]
+}

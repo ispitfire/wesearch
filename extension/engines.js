@@ -16,7 +16,8 @@ const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 function validateEngineList(data) {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: "That file isn't a WeSearch engine list." };
   if (data.version !== 1) return { ok: false, error: 'This engine list is from a different version of WeSearch.' };
-  if (!Array.isArray(data.engines)) return { ok: false, error: "That file has no engines in it." };
+  if (!Array.isArray(data.engines) || data.engines.length === 0) return { ok: false, error: "That file has no engines in it." };
+  if (data.engines.length > MAX_ENGINES) return { ok: false, error: `WeSearch holds up to ${MAX_ENGINES} engines. Remove one first.` };
   const seen = new Set();
   for (const [i, e] of data.engines.entries()) {
     const at = `Engine ${i + 1}`;
@@ -35,6 +36,32 @@ function validateEngineList(data) {
     list: { version: 1, engines: data.engines.map(({ keyword, name, url }) => ({ keyword, name, url })) },
   };
 }
+
+// Each engine needs ~10 regex redirect rules; Chrome allows 1000 regex rules per extension.
+const MAX_ENGINES = 60;
+
+/** The entry's first keyword nobody uses, else its name squashed to letters (then name2, name3…). */
+function freeKeyword(list, entry) {
+  const used = new Set(list.engines.map((e) => e.keyword.toLowerCase()));
+  const pick = entry.keywords.find((k) => !used.has(k.toLowerCase()));
+  if (pick) return pick;
+  const base = entry.name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'engine';
+  let k = base;
+  for (let n = 2; used.has(k); n++) k = `${base}${n}`;
+  return k;
+}
+
+function addEngine(list, entry, keyword = freeKeyword(list, entry)) {
+  return validateEngineList({ ...list, engines: [...list.engines, { keyword, name: entry.name, url: entry.url }] });
+}
+
+function removeEngine(list, index) {
+  return validateEngineList({ ...list, engines: list.engines.filter((_, i) => i !== index) });
+}
+
+// Same engine whether or not the URL has "www.".
+const sameURL = (u) => u.toLowerCase().replace(/^https?:\/\/(www\.)?/, '');
+const isAdded = (list, url) => list.engines.some((e) => sameURL(e.url) === sameURL(url));
 
 function withKeyword(list, index, keyword) {
   const engines = list.engines.map((e, i) => (i === index ? { ...e, keyword } : { ...e }));
@@ -71,5 +98,5 @@ function buildRules(engines) {
   return rules;
 }
 
-globalThis.wesearchEngines = { WATCHED_HOSTS, validateEngineList, withKeyword, buildRules };
+globalThis.wesearchEngines = { WATCHED_HOSTS, validateEngineList, withKeyword, buildRules, addEngine, removeEngine, freeKeyword, isAdded };
 })();

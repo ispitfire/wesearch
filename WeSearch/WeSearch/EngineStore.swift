@@ -33,6 +33,38 @@ import Observation
         apply(next)
     }
 
+    /// Ready-made engines from the bundled catalog.json (shared with the extension).
+    static let catalog: [CatalogEntry] = {
+        struct File: Decodable { let engines: [CatalogEntry] }
+        guard let url = Bundle.main.url(forResource: "catalog", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode(File.self, from: data).engines) ?? []
+    }()
+
+    /// Returns true when the engine was added; otherwise `error` says why.
+    @discardableResult
+    func add(_ entry: CatalogEntry, keyword: String? = nil) -> Bool {
+        do {
+            apply(try list.adding(entry, keyword: keyword))
+            return error == nil
+        } catch let e as EngineListError {
+            error = Self.describe(e)
+        } catch {
+            self.error = "Couldn't add \(entry.name): \(error.localizedDescription)"
+        }
+        return false
+    }
+
+    func remove(at index: Int) {
+        do {
+            apply(try list.removing(at: index))
+        } catch let e as EngineListError {
+            error = Self.describe(e)
+        } catch {
+            self.error = "Couldn't remove that engine: \(error.localizedDescription)"
+        }
+    }
+
     func importJSON(from url: URL) {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -71,6 +103,8 @@ import Observation
         case .emptyName: "Every engine needs a name."
         case .missingQueryPlaceholder: "Each engine URL needs {query} where the search terms go."
         case .notWebURL: "Engine URLs must start with http:// or https://."
+        case .noEngines: "WeSearch needs at least one engine."
+        case .tooManyEngines: "WeSearch holds up to \(EngineList.maxEngines) engines. Remove one first."
         case .duplicateKeyword(let k): "Keyword \"\(k)\" is already used by another engine."
         }
     }

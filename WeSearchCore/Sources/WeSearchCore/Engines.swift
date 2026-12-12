@@ -22,8 +22,22 @@ public struct EngineList: Codable, Equatable, Sendable {
     }
 }
 
+/// A ready-made engine the user can add; `keywords` are suggestions, best first.
+public struct CatalogEntry: Codable, Equatable, Sendable, Identifiable {
+    public let name: String
+    public let keywords: [String]
+    public let url: String
+    public var id: String { url }
+    public init(name: String, keywords: [String], url: String) {
+        self.name = name
+        self.keywords = keywords
+        self.url = url
+    }
+}
+
 public enum EngineListError: Error, Equatable {
     case badVersion, emptyKeyword, keywordHasWhitespace, emptyName, missingQueryPlaceholder, notWebURL
+    case noEngines, tooManyEngines
     case duplicateKeyword(String)
 }
 
@@ -37,6 +51,8 @@ extension EngineList {
 
     public func validate() throws {
         guard version == 1 else { throw EngineListError.badVersion }
+        guard !engines.isEmpty else { throw EngineListError.noEngines }
+        guard engines.count <= Self.maxEngines else { throw EngineListError.tooManyEngines }
         var seen = Set<String>()
         for engine in engines {
             guard !engine.keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EngineListError.emptyKeyword }
@@ -48,6 +64,45 @@ extension EngineList {
             guard scheme.hasPrefix("http://") || scheme.hasPrefix("https://") else { throw EngineListError.notWebURL }
             guard seen.insert(engine.keyword.lowercased()).inserted else { throw EngineListError.duplicateKeyword(engine.keyword) }
         }
+    }
+
+    /// Each engine needs ~10 regex redirect rules in the extension; Chrome allows 1000.
+    public static let maxEngines = 60
+
+    /// The entry's first unused keyword, else its name squashed to letters (then name2, name3…).
+    public func freeKeyword(for entry: CatalogEntry) -> String {
+        let used = Set(engines.map { $0.keyword.lowercased() })
+        if let pick = entry.keywords.first(where: { !used.contains($0.lowercased()) }) { return pick }
+        let squashed = String(entry.name.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        let base = squashed.isEmpty ? "engine" : squashed
+        var keyword = base
+        var n = 2
+        while used.contains(keyword) { keyword = "\(base)\(n)"; n += 1 }
+        return keyword
+    }
+
+    public func adding(_ entry: CatalogEntry, keyword: String? = nil) throws -> EngineList {
+        let next = EngineList(version: version, engines: engines + [Engine(keyword: keyword ?? freeKeyword(for: entry), name: entry.name, url: entry.url)])
+        try next.validate()
+        return next
+    }
+
+    public func removing(at index: Int) throws -> EngineList {
+        var rest = engines
+        rest.remove(at: index)
+        let next = EngineList(version: version, engines: rest)
+        try next.validate()
+        return next
+    }
+
+    /// Same engine whether or not the URL has "www.".
+    public func contains(url: String) -> Bool {
+        func key(_ u: String) -> Substring {
+            var s = Substring(u.lowercased())
+            for prefix in ["https://", "http://", "www."] where s.hasPrefix(prefix) { s = s.dropFirst(prefix.count) }
+            return s
+        }
+        return engines.contains { key($0.url) == key(url) }
     }
 
     public static let defaults: EngineList = {

@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var importing = false
     @State private var exporting = false
     @State private var exportDoc: JSONDocument?
+    @State private var adding = false
     @State private var extensionOn: Bool?
     @Environment(\.colorScheme) private var scheme
 
@@ -43,8 +44,12 @@ struct ContentView: View {
             }
 
             HStack {
-                Button("Import engines…", systemImage: "square.and.arrow.down") { importing = true }
-                Button("Export engines…", systemImage: "square.and.arrow.up") {
+                Button("Add engine…", systemImage: "plus") { adding = true }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut("n")
+                    .disabled(store.list.engines.count >= EngineList.maxEngines)
+                Button("Import…", systemImage: "square.and.arrow.down") { importing = true }
+                Button("Export…", systemImage: "square.and.arrow.up") {
                     do {
                         exportDoc = JSONDocument(data: try store.exportData())
                         exporting = true
@@ -53,13 +58,14 @@ struct ContentView: View {
                     }
                 }
                 Spacer()
-                Text("Changes reach Safari within a minute.")
-                    .font(.callout).foregroundStyle(.secondary)
+                Text("Safari syncs within a minute.")
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
             }
             .padding(.top, 4)
         }
         .padding(24)
         .frame(minWidth: 600, minHeight: 540)
+        .sheet(isPresented: $adding) { AddEngineSheet(store: store) }
         .tint(Color.brand.ink(scheme)) // raw brand violet is too dark for button text on dark backgrounds
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result { store.importJSON(from: url) }
@@ -178,7 +184,7 @@ private struct EngineCard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Text("Keyword").frame(width: 76, alignment: .leading)
+                Text("Keyword").frame(width: badgeWidth, alignment: .leading)
                 Text("Engine")
                 Spacer()
             }
@@ -196,11 +202,19 @@ private struct EngineCard: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    /// One width for every badge so engine names line up; grows to fit the longest keyword.
+    private var badgeWidth: CGFloat {
+        let longest = store.list.engines.map(\.keyword.count).max() ?? 0
+        return min(150, max(76, CGFloat(longest) * 8.5 + 24))
+    }
+
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(Array(store.list.engines.enumerated()), id: \.offset) { index, engine in
-                if index > 0 { Divider().padding(.leading, 104) } // aligns with the engine name
-                EngineRow(engine: engine, color: EngineBadge.color(at: index)) { store.setKeyword($0, at: index) }
+                if index > 0 { Divider().padding(.leading, badgeWidth + 28) } // aligns with the engine name
+                EngineRow(engine: engine, color: EngineBadge.color(at: index), badgeWidth: badgeWidth,
+                          canRemove: store.list.engines.count > 1,
+                          remove: { store.remove(at: index) }) { store.setKeyword($0, at: index) }
             }
         }
     }
@@ -209,11 +223,15 @@ private struct EngineCard: View {
 private struct EngineRow: View {
     let engine: Engine
     let color: Color
+    let badgeWidth: CGFloat
+    let canRemove: Bool
+    let remove: () -> Void
     let commit: (String) -> Void
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 12) {
-            KeywordField(engine: engine, color: color, commit: commit)
+            KeywordField(engine: engine, color: color, width: badgeWidth, commit: commit)
             VStack(alignment: .leading, spacing: 1) {
                 Text(engine.name).font(.body.weight(.medium))
                 Text(URL(string: engine.url)?.host() ?? engine.url)
@@ -221,8 +239,20 @@ private struct EngineRow: View {
                     .help(engine.url)
             }
             Spacer()
+            if canRemove {
+                Button("Remove \(engine.name)", systemImage: "minus.circle", action: remove)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .help("Remove \(engine.name)")
+                    .opacity(hovering ? 1 : 0) // shown on hover; VoiceOver still reaches it
+                    .animation(.easeOut(duration: 0.12), value: hovering)
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
+        .contentShape(.rect)
+        .onHover { hovering = $0 }
+        .contextMenu { if canRemove { Button("Remove \(engine.name)", action: remove) } }
     }
 }
 
@@ -248,6 +278,7 @@ private struct EngineBadge: View {
 private struct KeywordField: View {
     let engine: Engine
     let color: Color
+    let width: CGFloat
     let commit: (String) -> Void
     @State private var draft = ""
     @State private var hovering = false
@@ -260,7 +291,7 @@ private struct KeywordField: View {
             .font(.system(.body, design: .monospaced).weight(.semibold))
             .foregroundStyle(color.ink(scheme))
             .multilineTextAlignment(.center)
-            .frame(width: 76, height: 28)
+            .frame(width: width, height: 28)
             .background(color.opacity(focused ? 0.26 : hovering ? 0.22 : 0.15), in: .rect(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(color.opacity(focused ? 0.9 : hovering ? 0.35 : 0), lineWidth: focused ? 2 : 1))
             .animation(.easeOut(duration: 0.15), value: focused)

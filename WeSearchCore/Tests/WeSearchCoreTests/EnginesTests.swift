@@ -65,3 +65,30 @@ private func engine(_ keyword: String, _ name: String = "N", _ url: String = "ht
     #expect(route("go apple", engines: engines)?.terms == "go apple")
     #expect(route("   ", engines: engines) == nil)
 }
+
+@Test func addingTakesFirstFreeKeywordThenName() throws {
+    let brave = CatalogEntry(name: "Brave", keywords: ["b"], url: "https://search.brave.com/search?q={query}")
+    #expect(EngineList.defaults.freeKeyword(for: brave) == "brave") // Bing has b
+    let added = try EngineList.defaults.adding(brave)
+    #expect(added.engines.last == Engine(keyword: "brave", name: "Brave", url: brave.url))
+    #expect(added.freeKeyword(for: brave) == "brave2")
+    #expect(throws: EngineListError.notWebURL) {
+        try EngineList.defaults.adding(CatalogEntry(name: "E", keywords: ["e"], url: "file:///{query}"))
+    }
+}
+
+@Test func addedEnginesRecognisedByURL() {
+    #expect(EngineList.defaults.contains(url: "https://youtube.com/results?search_query={query}"))
+    #expect(!EngineList.defaults.contains(url: "https://kagi.com/search?q={query}"))
+}
+
+@Test func removingKeepsOneEngine() throws {
+    #expect(try EngineList.defaults.removing(at: 1).engines.count == engines.count - 1)
+    #expect(throws: EngineListError.noEngines) { try list([engine("g")]).removing(at: 0) }
+}
+
+@Test func engineCountCapped() {
+    let many = (0..<61).map { engine("k\($0)") }
+    #expect(throws: EngineListError.tooManyEngines) { try list(many).validate() }
+    #expect(throws: Never.self) { try list(Array(many.prefix(60))).validate() }
+}
