@@ -53,3 +53,7 @@ Note: steps 2 and 5 first ran while both Safari copies were installed. `ddg appl
 ## Summary
 
 All six checks pass. Not run: Bing or DuckDuckGo as Safari's engine (unit tests and simulation only), and Spotlight with Safari as the default browser.
+
+## Re-check after review fixes (30cdd79)
+
+Pass: after rebuilding with the review fixes, `ddg apple` in Safari landed on DuckDuckGo "apple", and renaming a keyword in WeSearch.app reached Safari. This confirms that detecting Safari by its `safari-web-extension:` URLs works.
