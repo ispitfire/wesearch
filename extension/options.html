@@ -35,7 +35,8 @@
     tr:first-child input.kw { color: var(--accent-ink); background: var(--accent-wash); border-color: transparent; } /* the no-keyword default */
     input.kw:hover { border-color: var(--muted); }
     input.kw[aria-invalid="true"] { border-color: var(--danger); }
-    #error { color: var(--danger); min-height: 1.5em; }
+    #error { color: var(--danger); margin: 0 0 1rem; }
+    #error:empty { display: none; } /* no reserved gap above the table when there is nothing to say */
     .bar { display: flex; gap: .5rem; margin: 1rem 0; }
     button { font: 500 .9375rem var(--font-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .9rem; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
     button:hover { border-color: var(--muted); }
