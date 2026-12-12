@@ -16,6 +16,7 @@ enum Launcher {
 }
 
 struct WeSearchApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var store = EngineStore()
 
     var body: some Scene {
@@ -26,7 +27,34 @@ struct WeSearchApp: App {
                         NSWorkspace.shared.open(target)
                     }
                 }
+                // Dock icon only while the window is open; closed, the app lives in the menu bar.
+                .onAppear { NSApp.setActivationPolicy(.regular) }
+                .onDisappear { NSApp.setActivationPolicy(.accessory) }
         }
         .handlesExternalEvents(matching: ["*"])
+
+        MenuBarExtra("WeSearch", systemImage: "magnifyingglass") {
+            MenuBarMenu()
+        }
     }
+}
+
+private struct MenuBarMenu: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Open WeSearch") {
+            openWindow(id: "main")
+            NSApp.activate()
+        }
+        .keyboardShortcut("o")
+        Divider()
+        Button("Quit WeSearch") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Closing the window keeps WeSearch running in the menu bar; quit from there or with ⌘Q.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
