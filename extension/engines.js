@@ -1,0 +1,62 @@
+// Engine-list validation and declarativeNetRequest rule generation, shared by background and options.
+
+export const WATCHED_HOSTS = [
+  { host: 'www.google.com', path: '/search', param: 'q' },
+  { host: 'www.bing.com', path: '/search', param: 'q' },
+  { host: 'duckduckgo.com', path: '/', param: 'q' },
+  { host: 'search.yahoo.com', path: '/search', param: 'p' },
+  { host: 'www.ecosia.org', path: '/search', param: 'q' },
+];
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
+
+export function validateEngineList(data) {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Not a wesearch engine list.' };
+  if (data.version !== 1) return { ok: false, error: 'Unsupported version (expected 1).' };
+  if (!Array.isArray(data.engines)) return { ok: false, error: '"engines" must be a list.' };
+  const seen = new Set();
+  for (const [i, e] of data.engines.entries()) {
+    const at = `Engine ${i + 1}`;
+    if (e === null || typeof e !== 'object') return { ok: false, error: `${at} is not an object.` };
+    if (!isNonEmptyString(e.keyword)) return { ok: false, error: `${at}: keyword is empty.` };
+    if (/\s/.test(e.keyword)) return { ok: false, error: `${at}: keyword "${e.keyword}" contains a space.` };
+    if (!isNonEmptyString(e.name)) return { ok: false, error: `${at}: name is empty.` };
+    if (typeof e.url !== 'string' || !e.url.includes('{query}')) return { ok: false, error: `${at}: url must contain {query}.` };
+    const k = e.keyword.toLowerCase();
+    if (seen.has(k)) return { ok: false, error: `Keyword "${e.keyword}" is used twice.` };
+    seen.add(k);
+  }
+  return {
+    ok: true,
+    list: { version: 1, engines: data.engines.map(({ keyword, name, url }) => ({ keyword, name, url })) },
+  };
+}
+
+export function withKeyword(list, index, keyword) {
+  const engines = list.engines.map((e, i) => (i === index ? { ...e, keyword } : { ...e }));
+  return validateEngineList({ ...list, engines });
+}
+
+export function buildRules(engines) {
+  const rules = [];
+  for (const { host, path, param } of WATCHED_HOSTS) {
+    for (const engine of engines) {
+      const keyword = escapeRegex(encodeURIComponent(engine.keyword));
+      rules.push({
+        id: rules.length + 1,
+        priority: 1,
+        action: {
+          type: 'redirect',
+          redirect: { regexSubstitution: engine.url.replace(/\\/g, '\\\\').replace('{query}', '\\1') },
+        },
+        condition: {
+          regexFilter: `^https://${escapeRegex(host)}${escapeRegex(path)}\\?(?:[^#]*&)?${param}=${keyword}(?:\\+|%20)([^&#]+)`,
+          isUrlFilterCaseSensitive: false,
+          resourceTypes: ['main_frame'],
+        },
+      });
+    }
+  }
+  return rules;
+}
