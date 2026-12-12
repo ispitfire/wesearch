@@ -14,7 +14,7 @@ import Observation
         } else if let url = SharedEngines.fileURL, FileManager.default.fileExists(atPath: url.path) {
             // Present but invalid: keep the user's file untouched rather than overwrite it with defaults.
             list = .defaults
-            error = "Your saved engine list couldn't be read, so defaults are shown. Fix or import a list to replace it."
+            error = "Couldn't read your saved engine list, so WeSearch is showing the default engines. Import a list to replace it."
         } else {
             list = (try? Data(contentsOf: Self.legacyFileURL)).flatMap { try? EngineList.decode($0) } ?? .defaults
             try? SharedEngines.save(list) // the Safari extension reads this file
@@ -39,9 +39,9 @@ import Observation
         do {
             apply(try EngineList.decode(Data(contentsOf: url)))
         } catch let e as EngineListError {
-            error = "Import rejected: \(Self.describe(e))"
+            error = "Couldn't import: \(Self.describe(e))"
         } catch {
-            self.error = "Import rejected: that file isn't a valid wesearch engine list."
+            self.error = "Couldn't import: that file isn't a WeSearch engine list."
         }
     }
 
@@ -59,19 +59,19 @@ import Observation
         } catch let e as EngineListError {
             error = Self.describe(e)
         } catch {
-            self.error = "Couldn't save engines: \(error.localizedDescription)"
+            self.error = "Couldn't save your engines: \(error.localizedDescription)"
         }
     }
 
     static func describe(_ e: EngineListError) -> String {
         switch e {
-        case .badVersion: "Unsupported version (expected 1)."
-        case .emptyKeyword: "A keyword is empty."
+        case .badVersion: "This engine list is from a different version of WeSearch."
+        case .emptyKeyword: "Every engine needs a keyword."
         case .keywordHasWhitespace: "Keywords can't contain spaces."
-        case .emptyName: "An engine name is empty."
-        case .missingQueryPlaceholder: "An engine URL is missing {query}."
+        case .emptyName: "Every engine needs a name."
+        case .missingQueryPlaceholder: "Each engine URL needs {query} where the search terms go."
         case .notWebURL: "Engine URLs must start with http:// or https://."
-        case .duplicateKeyword(let k): "Keyword \"\(k)\" is already used."
+        case .duplicateKeyword(let k): "Keyword \"\(k)\" is already used by another engine."
         }
     }
 }

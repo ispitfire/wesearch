@@ -56,3 +56,12 @@ private func engine(_ keyword: String, _ name: String = "N", _ url: String = "ht
     let data = Data(#"{"version":1,"engines":[{"keyword":"g","name":"A","url":"https://a/?q={query}"},{"keyword":"g","name":"B","url":"https://b/?q={query}"}]}"#.utf8)
     #expect(throws: EngineListError.duplicateKeyword("g")) { try EngineList.decode(data) }
 }
+
+@Test func routeNamesTheEngineAndTerms() {
+    let engines = EngineList.defaults.engines
+    #expect(route("DDG  apple pie", engines: engines)?.engine.name == "DuckDuckGo")
+    #expect(route("DDG  apple pie", engines: engines)?.terms == "apple pie")
+    #expect(route("go apple", engines: engines)?.engine.name == engines[0].name)
+    #expect(route("go apple", engines: engines)?.terms == "go apple")
+    #expect(route("   ", engines: engines) == nil)
+}

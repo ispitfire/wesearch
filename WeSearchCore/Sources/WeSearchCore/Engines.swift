@@ -68,19 +68,22 @@ private let queryAllowed: CharacterSet = {
     return set
 }()
 
-/// "ddg apple" → DuckDuckGo search for "apple"; no keyword match → first engine with the whole query.
-public func searchURL(for query: String, engines: [Engine]) -> URL? {
+/// "ddg apple" → (DuckDuckGo, "apple"); no keyword match → (first engine, whole query).
+public func route(_ query: String, engines: [Engine]) -> (engine: Engine, terms: String)? {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = engines.first, !trimmed.isEmpty else { return nil }
-    var engine = first
-    var terms = trimmed
     let parts = trimmed.split(maxSplits: 1, whereSeparator: \.isWhitespace)
     if parts.count == 2,
        let match = engines.first(where: { $0.keyword.lowercased() == parts[0].lowercased() }) {
-        engine = match
-        terms = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+        return (match, parts[1].trimmingCharacters(in: .whitespacesAndNewlines))
     }
-    guard let encoded = terms.addingPercentEncoding(withAllowedCharacters: queryAllowed) else { return nil }
+    return (first, trimmed)
+}
+
+/// "ddg apple" → DuckDuckGo search for "apple"; no keyword match → first engine with the whole query.
+public func searchURL(for query: String, engines: [Engine]) -> URL? {
+    guard let (engine, terms) = route(query, engines: engines),
+          let encoded = terms.addingPercentEncoding(withAllowedCharacters: queryAllowed) else { return nil }
     return URL(string: engine.url.replacingOccurrences(of: "{query}", with: encoded))
 }
 

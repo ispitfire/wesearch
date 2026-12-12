@@ -6,7 +6,7 @@ struct WeSearchApp: App {
     @State private var store = EngineStore()
 
     var body: some Scene {
-        Window("wesearch", id: "main") {
+        Window("WeSearch", id: "main") {
             ContentView(store: store)
                 .onOpenURL { url in
                     if let q = searchQuery(fromSchemeURL: url), let target = searchURL(for: q, engines: store.list.engines) {

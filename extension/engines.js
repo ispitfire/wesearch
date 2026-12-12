@@ -14,20 +14,20 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
 const isNonEmptyString = (v) => typeof v === 'string' && v.trim() !== '';
 
 function validateEngineList(data) {
-  if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: 'Not a wesearch engine list.' };
-  if (data.version !== 1) return { ok: false, error: 'Unsupported version (expected 1).' };
-  if (!Array.isArray(data.engines)) return { ok: false, error: '"engines" must be a list.' };
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, error: "That file isn't a WeSearch engine list." };
+  if (data.version !== 1) return { ok: false, error: 'This engine list is from a different version of WeSearch.' };
+  if (!Array.isArray(data.engines)) return { ok: false, error: "That file has no engines in it." };
   const seen = new Set();
   for (const [i, e] of data.engines.entries()) {
     const at = `Engine ${i + 1}`;
-    if (e === null || typeof e !== 'object') return { ok: false, error: `${at} is not an object.` };
-    if (!isNonEmptyString(e.keyword)) return { ok: false, error: `${at}: keyword is empty.` };
-    if (/\s/.test(e.keyword)) return { ok: false, error: `${at}: keyword "${e.keyword}" contains a space.` };
-    if (!isNonEmptyString(e.name)) return { ok: false, error: `${at}: name is empty.` };
-    if (typeof e.url !== 'string' || !e.url.includes('{query}')) return { ok: false, error: `${at}: url must contain {query}.` };
-    if (!/^https?:\/\//i.test(e.url)) return { ok: false, error: `${at}: url must start with http:// or https://.` };
+    if (e === null || typeof e !== 'object') return { ok: false, error: `${at} can't be read.` };
+    if (!isNonEmptyString(e.keyword)) return { ok: false, error: `${at} has no keyword.` };
+    if (/\s/.test(e.keyword)) return { ok: false, error: `Keyword "${e.keyword}" has a space. Keywords can't contain spaces.` };
+    if (!isNonEmptyString(e.name)) return { ok: false, error: `${at} has no name.` };
+    if (typeof e.url !== 'string' || !e.url.includes('{query}')) return { ok: false, error: `${at}'s URL needs {query} where the search terms go.` };
+    if (!/^https?:\/\//i.test(e.url)) return { ok: false, error: `${at}'s URL must start with http:// or https://.` };
     const k = e.keyword.toLowerCase();
-    if (seen.has(k)) return { ok: false, error: `Keyword "${e.keyword}" is used twice.` };
+    if (seen.has(k)) return { ok: false, error: `Keyword "${e.keyword}" is already used by another engine.` };
     seen.add(k);
   }
   return {

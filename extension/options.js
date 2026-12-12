@@ -18,6 +18,7 @@ async function save(next) {
 
 function render() {
   const rows = $('rows');
+  const focused = document.activeElement?.dataset?.index; // rebuilding the rows would otherwise drop keyboard focus
   rows.replaceChildren();
   list.engines.forEach((engine, index) => {
     const tr = document.createElement('tr');
@@ -27,9 +28,12 @@ function render() {
     const input = document.createElement('input');
     input.className = 'kw';
     input.value = engine.keyword;
+    input.dataset.index = index;
     input.setAttribute('aria-label', `Keyword for ${engine.name}`);
+    input.setAttribute('aria-describedby', 'error');
     input.addEventListener('change', () => {
       const r = withKeyword(list, index, input.value.trim());
+      input.setAttribute('aria-invalid', String(!r.ok));
       if (r.ok) { showError(); save(r.list); } else { showError(r.error); input.value = engine.keyword; }
     });
     kwCell.append(input);
@@ -39,6 +43,7 @@ function render() {
     tr.append(name, kwCell, url);
     rows.append(tr);
   });
+  if (focused !== undefined) rows.querySelector(`[data-index="${focused}"]`)?.focus();
 }
 
 $('export').addEventListener('click', () => {
@@ -56,9 +61,9 @@ $('file').addEventListener('change', async () => {
   $('file').value = '';
   if (!file) return;
   let data;
-  try { data = JSON.parse(await file.text()); } catch { return showError('That file is not valid JSON.'); }
+  try { data = JSON.parse(await file.text()); } catch { return showError("Couldn't import: that file isn't valid JSON."); }
   const r = validateEngineList(data);
-  if (!r.ok) return showError(`Import rejected: ${r.error}`);
+  if (!r.ok) return showError(`Couldn't import: ${r.error}`);
   showError();
   save(r.list);
 });
@@ -67,4 +72,7 @@ const fromApp = validateEngineList((await askApp({ type: 'get' }))?.engineList);
 const { engineList } = await api.storage.local.get('engineList');
 const r = fromApp.ok ? fromApp : validateEngineList(engineList);
 list = r.ok ? r.list : await (await fetch(api.runtime.getURL('default-engines.json'))).json();
+// Examples use the user's own keywords, so they work as typed.
+const codes = list.engines.slice(0, 2).map((e) => Object.assign(document.createElement('code'), { textContent: `${e.keyword} apple` }));
+$('examples').replaceChildren(...codes.flatMap((c, i) => (i ? [' or ', c] : [c])));
 render();
