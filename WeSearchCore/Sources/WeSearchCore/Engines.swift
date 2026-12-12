@@ -1,0 +1,85 @@
+import Foundation
+
+public struct Engine: Codable, Hashable, Sendable {
+    public var keyword: String
+    public var name: String
+    public var url: String
+
+    public init(keyword: String, name: String, url: String) {
+        self.keyword = keyword
+        self.name = name
+        self.url = url
+    }
+}
+
+public struct EngineList: Codable, Equatable, Sendable {
+    public var version: Int
+    public var engines: [Engine]
+
+    public init(version: Int = 1, engines: [Engine]) {
+        self.version = version
+        self.engines = engines
+    }
+}
+
+public enum EngineListError: Error, Equatable {
+    case badVersion, emptyKeyword, keywordHasWhitespace, emptyName, missingQueryPlaceholder
+    case duplicateKeyword(String)
+}
+
+extension EngineList {
+    /// Decodes and validates; throws DecodingError or EngineListError.
+    public static func decode(_ data: Data) throws -> EngineList {
+        let list = try JSONDecoder().decode(EngineList.self, from: data)
+        try list.validate()
+        return list
+    }
+
+    public func validate() throws {
+        guard version == 1 else { throw EngineListError.badVersion }
+        var seen = Set<String>()
+        for engine in engines {
+            guard !engine.keyword.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EngineListError.emptyKeyword }
+            guard engine.keyword.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else { throw EngineListError.keywordHasWhitespace }
+            guard !engine.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EngineListError.emptyName }
+            guard engine.url.contains("{query}") else { throw EngineListError.missingQueryPlaceholder }
+            guard seen.insert(engine.keyword.lowercased()).inserted else { throw EngineListError.duplicateKeyword(engine.keyword) }
+        }
+    }
+
+    public static let defaults: EngineList = {
+        // The bundled defaults are part of the build; failing to load them is a programmer error.
+        let url = Bundle.module.url(forResource: "default-engines", withExtension: "json")!
+        return try! decode(Data(contentsOf: url))
+    }()
+}
+
+private let queryAllowed: CharacterSet = {
+    var set = CharacterSet.urlQueryAllowed
+    set.remove(charactersIn: "&+=#")
+    return set
+}()
+
+/// "ddg apple" → DuckDuckGo search for "apple"; no keyword match → first engine with the whole query.
+public func searchURL(for query: String, engines: [Engine]) -> URL? {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let first = engines.first, !trimmed.isEmpty else { return nil }
+    var engine = first
+    var terms = trimmed
+    let parts = trimmed.split(maxSplits: 1, whereSeparator: \.isWhitespace)
+    if parts.count == 2,
+       let match = engines.first(where: { $0.keyword.lowercased() == parts[0].lowercased() }) {
+        engine = match
+        terms = parts[1].trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let encoded = terms.addingPercentEncoding(withAllowedCharacters: queryAllowed) else { return nil }
+    return URL(string: engine.url.replacingOccurrences(of: "{query}", with: encoded))
+}
+
+/// wesearch://search?q=... → the decoded query; anything else → nil.
+public func searchQuery(fromSchemeURL url: URL) -> String? {
+    guard url.scheme?.lowercased() == "wesearch", url.host?.lowercased() == "search",
+          let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "q" })?.value
+    else { return nil }
+    return q
+}
