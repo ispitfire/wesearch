@@ -5,17 +5,21 @@ import Observation
     private(set) var list: EngineList
     var error: String?
 
-    private static let fileURL: URL = {
-        let dir = URL.applicationSupportDirectory.appending(path: "wesearch", directoryHint: .isDirectory)
-        return dir.appending(path: "engines.json")
-    }()
+    /// Where the app kept its list before it moved to the app group (app-only, Safari never saw it).
+    private static let legacyFileURL = URL.applicationSupportDirectory.appending(path: "wesearch/engines.json")
 
     init() {
-        if let data = try? Data(contentsOf: Self.fileURL), let saved = try? EngineList.decode(data) {
-            list = saved
+        if let shared = SharedEngines.load() {
+            list = shared
         } else {
-            list = .defaults
+            list = (try? Data(contentsOf: Self.legacyFileURL)).flatMap { try? EngineList.decode($0) } ?? .defaults
+            try? SharedEngines.save(list) // the Safari extension reads this file
         }
+    }
+
+    /// Picks up edits made in Safari's extension settings.
+    func reload() {
+        if let shared = SharedEngines.load() { list = shared }
     }
 
     func setKeyword(_ keyword: String, at index: Int) {
@@ -45,10 +49,7 @@ import Observation
 
     private func apply(_ next: EngineList) {
         do {
-            try next.validate()
-            try FileManager.default.createDirectory(at: Self.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(next)
-            try data.write(to: Self.fileURL, options: .atomic)
+            try SharedEngines.save(next)
             list = next
             error = nil
         } catch let e as EngineListError {

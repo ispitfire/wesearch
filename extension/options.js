@@ -1,4 +1,5 @@
 const { validateEngineList, withKeyword } = globalThis.wesearchEngines;
+const { askApp } = globalThis.wesearchNative;
 
 const api = globalThis.browser ?? chrome;
 const $ = (id) => document.getElementById(id);
@@ -7,6 +8,8 @@ let list;
 const showError = (msg) => { $('error').textContent = msg ?? ''; };
 
 async function save(next) {
+  const reply = await askApp({ type: 'set', engineList: next }); // Safari: the app's file is the source of truth
+  if (reply?.error) { showError(reply.error); return render(); }
   list = next;
   await api.storage.local.set({ engineList: list });
   render();
@@ -59,7 +62,8 @@ $('file').addEventListener('change', async () => {
   save(r.list);
 });
 
+const fromApp = validateEngineList((await askApp({ type: 'get' }))?.engineList);
 const { engineList } = await api.storage.local.get('engineList');
-const r = validateEngineList(engineList);
+const r = fromApp.ok ? fromApp : validateEngineList(engineList);
 list = r.ok ? r.list : await (await fetch(api.runtime.getURL('default-engines.json'))).json();
 render();

@@ -1,3 +1,4 @@
+import AppKit
 import SafariServices
 import SwiftUI
 import UniformTypeIdentifiers
@@ -48,6 +49,9 @@ struct ContentView: View {
             if case .success(let url) = result { store.importJSON(from: url) }
         }
         .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "wesearch-engines.json") { _ in }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: NSApplication.didBecomeActiveNotification) { store.reload() }
+        }
     }
 }
 

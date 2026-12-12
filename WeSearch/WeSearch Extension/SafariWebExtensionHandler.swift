@@ -1,42 +1,38 @@
-//
-//  SafariWebExtensionHandler.swift
-//  WeSearch Extension
-//
-//  Created by Chitty on 12/11/26.
-//
-
+import Foundation
 import SafariServices
-import os.log
 
-class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
+/// Answers browser.runtime.sendNativeMessage from the extension:
+/// {type: "get"} → {engineList: list | null}; {type: "set", engineList} → {ok: true} | {error}.
+final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
 
     func beginRequest(with context: NSExtensionContext) {
-        let request = context.inputItems.first as? NSExtensionItem
-
-        let profile: UUID?
-        if #available(iOS 17.0, macOS 14.0, *) {
-            profile = request?.userInfo?[SFExtensionProfileKey] as? UUID
-        } else {
-            profile = request?.userInfo?["profile"] as? UUID
-        }
-
-        let message: Any?
-        if #available(iOS 15.0, macOS 11.0, *) {
-            message = request?.userInfo?[SFExtensionMessageKey]
-        } else {
-            message = request?.userInfo?["message"]
-        }
-
-        os_log(.default, "Received message from browser.runtime.sendNativeMessage: %@ (profile: %@)", String(describing: message), profile?.uuidString ?? "none")
-
+        let message = (context.inputItems.first as? NSExtensionItem)?.userInfo?[SFExtensionMessageKey] as? [String: Any]
         let response = NSExtensionItem()
-        if #available(iOS 15.0, macOS 11.0, *) {
-            response.userInfo = [ SFExtensionMessageKey: [ "echo": message ] ]
-        } else {
-            response.userInfo = [ "message": [ "echo": message ] ]
-        }
-
-        context.completeRequest(returningItems: [ response ], completionHandler: nil)
+        response.userInfo = [SFExtensionMessageKey: reply(to: message)]
+        context.completeRequest(returningItems: [response], completionHandler: nil)
     }
 
+    func reply(to message: [String: Any]?) -> [String: Any] {
+        switch message?["type"] as? String {
+        case "get":
+            guard let list = SharedEngines.load(),
+                  let json = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(list))
+            else { return ["engineList": NSNull()] }
+            return ["engineList": json]
+        case "set":
+            // isValidJSONObject first: data(withJSONObject:) raises an uncatchable exception on anything else.
+            guard let raw = message?["engineList"], JSONSerialization.isValidJSONObject(raw),
+                  let data = try? JSONSerialization.data(withJSONObject: raw),
+                  let list = try? EngineList.decode(data)
+            else { return ["error": "That isn't a valid wesearch engine list."] }
+            do {
+                try SharedEngines.save(list)
+                return ["ok": true]
+            } catch {
+                return ["error": "The WeSearch app couldn't save the engine list."]
+            }
+        default:
+            return ["error": "Unknown message."]
+        }
+    }
 }

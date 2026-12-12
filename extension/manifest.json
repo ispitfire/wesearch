@@ -5,7 +5,9 @@
   "description": "Type a keyword before your search (\"g apple\", \"ddg apple\") to search with that engine.",
   "permissions": [
     "declarativeNetRequestWithHostAccess",
-    "storage"
+    "storage",
+    "alarms",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "https://www.google.com/*",
@@ -18,6 +20,7 @@
     "service_worker": "background.js",
     "scripts": [
       "engines.js",
+      "native.js",
       "background.js"
     ]
   },
