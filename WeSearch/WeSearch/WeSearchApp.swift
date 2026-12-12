@@ -33,8 +33,10 @@ struct WeSearchApp: App {
         }
         .handlesExternalEvents(matching: ["*"])
 
-        MenuBarExtra("WeSearch", systemImage: "magnifyingglass") {
+        MenuBarExtra {
             MenuBarMenu()
+        } label: {
+            Image(nsImage: menuBarIcon()).accessibilityLabel("WeSearch")
         }
     }
 }
@@ -57,4 +59,27 @@ private struct MenuBarMenu: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Closing the window keeps WeSearch running in the menu bar; quit from there or with ⌘Q.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+/// Menu bar icon: a keycap with "ws" (the keyword) and an arrow leaving it (sent to the engine).
+/// A template image, so macOS tints it for light and dark menu bars.
+private func menuBarIcon() -> NSImage {
+    let image = NSImage(size: NSSize(width: 24, height: 18), flipped: false) { _ in
+        NSColor.black.setStroke()
+        let cap = NSBezierPath(roundedRect: NSRect(x: 1, y: 2, width: 15, height: 14), xRadius: 3, yRadius: 3)
+        cap.lineWidth = 1.4
+        cap.stroke()
+        // The typed keyword: "ws" for WeSearch on the keycap.
+        let g = NSAttributedString(string: "ws", attributes: [
+            .font: NSFont.monospacedSystemFont(ofSize: 8.5, weight: .bold), .foregroundColor: NSColor.black])
+        let gs = g.size()
+        g.draw(at: NSPoint(x: 1 + (15 - gs.width) / 2, y: 2 + (14 - gs.height) / 2 + 0.5))
+        let arrow = NSBezierPath() // out to the engine
+        arrow.move(to: NSPoint(x: 18, y: 9)); arrow.line(to: NSPoint(x: 23, y: 9))
+        arrow.move(to: NSPoint(x: 20.5, y: 11.5)); arrow.line(to: NSPoint(x: 23, y: 9)); arrow.line(to: NSPoint(x: 20.5, y: 6.5))
+        arrow.lineWidth = 1.4; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round; arrow.stroke()
+        return true
+    }
+    image.isTemplate = true
+    return image
 }
