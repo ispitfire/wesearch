@@ -43,7 +43,8 @@
     button.remove { color: var(--muted); padding: .2rem .55rem; }
     button.remove:hover { color: var(--danger); border-color: var(--danger); }
     :is(select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    #error:empty { display: none; } /* no reserved gap above the table when there is nothing to say */
+    #error:empty, .sync:empty { display: none; }
+    .sync { font-size: .875rem; margin: -.5rem 0 1rem; } /* no reserved gap above the table when there is nothing to say */
     .bar { display: flex; gap: .5rem; margin: 1rem 0; }
     button { font: 500 .9375rem var(--font-ui); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .45rem .9rem; cursor: pointer; transition: background-color .12s ease-out, border-color .12s ease-out; }
     button:hover { border-color: var(--muted); }
@@ -56,6 +57,7 @@
 <body>
   <h1>WeSearch</h1>
   <p>Type a keyword, then your search: <span id="examples"><code>g apple</code> or <code>ddg apple</code></span>.</p>
+  <p id="sync" class="sync"></p>
   <p id="error" role="alert"></p>
   <table>
     <thead><tr><th scope="col">Engine</th><th scope="col">Keyword</th><th scope="col">URL</th><th scope="col"><span class="sr">Remove</span></th></tr></thead>

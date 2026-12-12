@@ -1,7 +1,20 @@
 import AppKit
 import SwiftUI
 
+/// Chrome starts this binary as its native messaging host with the extension's origin as the
+/// first argument; then it answers on stdin/stdout and exits instead of opening a window.
 @main
+enum Launcher {
+    static func main() {
+        if CommandLine.arguments.dropFirst().first?.hasPrefix("chrome-extension://") == true {
+            ChromeHost.run()
+        } else {
+            ChromeHost.register()
+            WeSearchApp.main()
+        }
+    }
+}
+
 struct WeSearchApp: App {
     @State private var store = EngineStore()
 

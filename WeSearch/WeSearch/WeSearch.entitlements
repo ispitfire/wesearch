@@ -6,5 +6,9 @@
 	<array>
 		<string>$(TeamIdentifierPrefix)com.wesearch.prototype</string>
 	</array>
+	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
+	<array>
+		<string>/Library/Application Support/Google/Chrome/NativeMessagingHosts/</string>
+	</array>
 </dict>
 </plist>

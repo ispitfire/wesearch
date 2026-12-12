@@ -10,8 +10,9 @@ const showError = (msg) => { $('error').textContent = msg ?? ''; };
 
 async function save(next) {
   const reply = await askApp({ type: 'set', engineList: next }); // Safari: the app's file is the source of truth
-  // Safari: unless the app saved it, the next pull from the app would silently undo this edit.
-  if (hasApp && !reply?.ok) { showError(reply?.error ?? "Couldn't reach the WeSearch app, so the change wasn't saved."); return render(); }
+  // Unless the app saved it, the next pull from the app would silently undo this edit.
+  // Chrome without the app (null reply) keeps the list in the extension alone.
+  if (reply?.error || (hasApp && !reply?.ok)) { showError(reply?.error ?? "Couldn't reach the WeSearch app, so the change wasn't saved."); return render(); }
   list = next;
   await api.storage.local.set({ engineList: list });
   render();
@@ -110,6 +111,9 @@ $('file').addEventListener('change', async () => {
 });
 
 const fromApp = validateEngineList((await askApp({ type: 'get' }))?.engineList);
+// Say whether edits reach the WeSearch app, and why not.
+$('sync').textContent = fromApp.ok ? 'Synced with the WeSearch app.'
+  : `Not synced with the WeSearch app${globalThis.wesearchNative.lastError ? `: ${globalThis.wesearchNative.lastError}` : '.'}`;
 const { engineList } = await api.storage.local.get('engineList');
 const r = fromApp.ok ? fromApp : validateEngineList(engineList);
 list = r.ok ? r.list : await (await fetch(api.runtime.getURL('default-engines.json'))).json();

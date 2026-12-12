@@ -19,6 +19,7 @@
         { "path": "ContentView.swift", "target-membership": [ "WeSearch/compile-sources" ] },
         { "path": "EngineStore.swift", "target-membership": [ "WeSearch/compile-sources" ] },
         { "path": "AddEngineSheet.swift", "target-membership": [ "WeSearch/compile-sources" ] },
+        { "path": "ChromeHost.swift", "target-membership": [ "WeSearch/compile-sources" ] },
         { "path": "SharedEngines.swift", "target-membership": [ "WeSearch/compile-sources", "WeSearch Extension/compile-sources" ] },
         { "path": "WeSearch.entitlements" },
         { "path": "../../WeSearchCore/Sources/WeSearchCore/Engines.swift", "target-membership": [ "WeSearch/compile-sources", "WeSearch Extension/compile-sources" ] },
