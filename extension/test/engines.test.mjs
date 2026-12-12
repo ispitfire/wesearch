@@ -15,7 +15,7 @@ function apply(rules, url) {
   return null;
 }
 
-const GOOGLE_APPLE = 'https://www.google.com/search?q=apple';
+const GOOGLE_APPLE = 'https://www.google.com/search?q=%20apple';
 
 test('default list validates', () => {
   const r = validateEngineList(defaults);
@@ -25,7 +25,7 @@ test('default list validates', () => {
 });
 
 test('google search redirects', () => {
-  assert.equal(apply(rules, 'https://www.google.com/search?q=ddg+apple'), 'https://duckduckgo.com/?q=apple');
+  assert.equal(apply(rules, 'https://www.google.com/search?q=ddg+apple'), 'https://duckduckgo.com/?q=%20apple');
 });
 
 test('every watched host redirects', () => {
@@ -42,7 +42,7 @@ test('%20 separator works', () => {
 });
 
 test('rule matches q that is not the first param', () => {
-  assert.equal(apply(rules, 'https://www.google.com/search?client=safari&rls=en&q=ddg+apple&ie=UTF-8'), 'https://duckduckgo.com/?q=apple');
+  assert.equal(apply(rules, 'https://www.google.com/search?client=safari&rls=en&q=ddg+apple&ie=UTF-8'), 'https://duckduckgo.com/?q=%20apple');
 });
 
 test('rule requires a space after the keyword', () => {
@@ -61,7 +61,7 @@ test('rule is case-insensitive', () => {
 });
 
 test('rest of query is passed through still encoded', () => {
-  assert.equal(apply(rules, 'https://www.bing.com/search?q=g+caf%C3%A9+%26+bar'), 'https://www.google.com/search?q=caf%C3%A9+%26+bar');
+  assert.equal(apply(rules, 'https://www.bing.com/search?q=g+caf%C3%A9+%26+bar'), 'https://www.google.com/search?q=%20caf%C3%A9+%26+bar');
 });
 
 test('unwatched host is ignored', () => {
@@ -75,13 +75,18 @@ test('special-character keyword is escaped', () => {
 });
 
 test('rule count and ids', () => {
-  assert.equal(rules.length, 30);
-  assert.deepEqual(rules.map(r => r.id).sort((a, b) => a - b), Array.from({ length: 30 }, (_, i) => i + 1));
+  assert.equal(rules.length, 60);
+  assert.deepEqual(rules.map(r => r.id).sort((a, b) => a - b), Array.from({ length: 60 }, (_, i) => i + 1));
   for (const r of rules) {
     assert.equal(r.priority, 1);
     assert.equal(r.action.type, 'redirect');
     assert.deepEqual(r.condition.resourceTypes, ['main_frame']);
   }
+});
+
+test('regexes avoid syntax Safari rejects', () => {
+  // WebKit compiles DNR regexes as content-blocker rules: no alternation ("Disjunctions are not supported yet").
+  for (const r of rules) assert.ok(!r.condition.regexFilter.includes('|'), r.condition.regexFilter);
 });
 
 test('validation rejects', () => {
@@ -109,4 +114,22 @@ test('withKeyword renames and validates', () => {
   assert.equal(r.list.engines[0].keyword, 'gg');
   assert.equal(defaults.engines[0].keyword, 'g');
   assert.equal(withKeyword(defaults, 0, 'ddg').ok, false);
+});
+
+test('redirect to a watched engine is not redirected again', () => {
+  // "g g apple" must land on Google searching "g apple", not chain into "apple".
+  for (const url of [
+    'https://www.google.com/search?client=safari&rls=en&q=g+g+apple&ie=UTF-8',
+    'https://www.bing.com/search?q=g+g+apple',
+    'https://duckduckgo.com/?q=ddg+ddg+apple',
+  ]) {
+    const next = apply(rules, url);
+    assert.ok(next, url);
+    assert.equal(apply(rules, next), null, `${url} -> ${next} redirected again`);
+  }
+  assert.equal(apply(rules, 'https://www.bing.com/search?q=g+g+apple'), 'https://www.google.com/search?q=%20g+apple');
+});
+
+test('unwatched targets get the plain query', () => {
+  assert.equal(apply(rules, 'https://www.bing.com/search?q=w+apple'), 'https://en.wikipedia.org/w/index.php?search=apple');
 });

@@ -45,19 +45,24 @@ function buildRules(engines) {
   for (const { host, path, param } of WATCHED_HOSTS) {
     for (const engine of engines) {
       const keyword = escapeRegex(encodeURIComponent(engine.keyword));
-      rules.push({
-        id: rules.length + 1,
-        priority: 1,
-        action: {
-          type: 'redirect',
-          redirect: { regexSubstitution: engine.url.replace(/\\/g, '\\\\').replace('{query}', '\\1') },
-        },
-        condition: {
-          regexFilter: `^https://${escapeRegex(host)}${escapeRegex(path)}\\?(?:[^#]*&)?${param}=${keyword}(?:\\+|%20)([^&#]+)`,
-          isUrlFilterCaseSensitive: false,
-          resourceTypes: ['main_frame'],
-        },
-      });
+      // DNR re-checks redirected requests: a leading %20 (trimmed by the engine) stops "g g apple" chaining into "apple".
+      const query = WATCHED_HOSTS.some((w) => engine.url.startsWith(`https://${w.host}${w.path}`)) ? '%20\\1' : '\\1';
+      // One rule per space encoding: Safari's regex engine rejects alternation ("+|%20") and drops the whole rule.
+      for (const space of ['\\+', '%20']) {
+        rules.push({
+          id: rules.length + 1,
+          priority: 1,
+          action: {
+            type: 'redirect',
+            redirect: { regexSubstitution: engine.url.replace(/\\/g, '\\\\').replace('{query}', query) },
+          },
+          condition: {
+            regexFilter: `^https://${escapeRegex(host)}${escapeRegex(path)}\\?(?:[^#]*&)?${param}=${keyword}${space}([^&#]+)`,
+            isUrlFilterCaseSensitive: false,
+            resourceTypes: ['main_frame'],
+          },
+        });
+      }
     }
   }
   return rules;
