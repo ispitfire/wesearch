@@ -38,6 +38,8 @@ private func engine(_ keyword: String, _ name: String = "N", _ url: String = "ht
         (list([engine("a b")]), .keywordHasWhitespace),
         (list([engine("g", "")]), .emptyName),
         (list([engine("g", "N", "https://n/")]), .missingQueryPlaceholder),
+        (list([engine("g", "N", "smb://evil/{query}")]), .notWebURL),
+        (list([engine("g", "N", "file:///tmp/{query}")]), .notWebURL),
         (list([engine("g"), engine("G")]), .duplicateKeyword("G")),
     ]
     for (bad, expected) in cases {

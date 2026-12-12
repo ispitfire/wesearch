@@ -1,5 +1,5 @@
 const { validateEngineList, withKeyword } = globalThis.wesearchEngines;
-const { askApp } = globalThis.wesearchNative;
+const { askApp, hasApp } = globalThis.wesearchNative;
 
 const api = globalThis.browser ?? chrome;
 const $ = (id) => document.getElementById(id);
@@ -9,7 +9,8 @@ const showError = (msg) => { $('error').textContent = msg ?? ''; };
 
 async function save(next) {
   const reply = await askApp({ type: 'set', engineList: next }); // Safari: the app's file is the source of truth
-  if (reply?.error) { showError(reply.error); return render(); }
+  // Safari: unless the app saved it, the next pull from the app would silently undo this edit.
+  if (hasApp && !reply?.ok) { showError(reply?.error ?? "Couldn't reach the WeSearch app, so the change wasn't saved."); return render(); }
   list = next;
   await api.storage.local.set({ engineList: list });
   render();

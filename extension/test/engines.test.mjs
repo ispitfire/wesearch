@@ -133,3 +133,20 @@ test('redirect to a watched engine is not redirected again', () => {
 test('unwatched targets get the plain query', () => {
   assert.equal(apply(rules, 'https://www.bing.com/search?q=w+apple'), 'https://en.wikipedia.org/w/index.php?search=apple');
 });
+
+test('engine URL must be http(s)', () => {
+  for (const url of ['smb://evil/{query}', 'file:///tmp/{query}', 'javascript:alert({query})'])
+    assert.equal(validateEngineList({ version: 1, engines: [{ keyword: 'g', name: 'G', url }] }).ok, false, url);
+  assert.equal(validateEngineList({ version: 1, engines: [{ keyword: 'g', name: 'G', url: 'HTTP://a/?q={query}' }] }).ok, true);
+});
+
+test("keyword with !'()* matches the percent-encoded form browsers send", () => {
+  const r = buildRules([{ keyword: '!g', name: 'G', url: 'https://g.example/?q={query}' }]);
+  assert.equal(apply(r, 'https://www.bing.com/search?q=%21g+apple'), 'https://g.example/?q=apple');
+  assert.equal(apply(r, 'https://www.bing.com/search?q=!g+apple'), 'https://g.example/?q=apple');
+});
+
+test('every {query} in the engine URL is filled', () => {
+  const r = buildRules([{ keyword: 'e', name: 'E', url: 'https://e.example/s?q={query}&alt={query}' }]);
+  assert.equal(apply(r, 'https://www.bing.com/search?q=e+apple'), 'https://e.example/s?q=apple&alt=apple');
+});

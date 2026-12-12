@@ -23,7 +23,7 @@ public struct EngineList: Codable, Equatable, Sendable {
 }
 
 public enum EngineListError: Error, Equatable {
-    case badVersion, emptyKeyword, keywordHasWhitespace, emptyName, missingQueryPlaceholder
+    case badVersion, emptyKeyword, keywordHasWhitespace, emptyName, missingQueryPlaceholder, notWebURL
     case duplicateKeyword(String)
 }
 
@@ -43,6 +43,9 @@ extension EngineList {
             guard engine.keyword.rangeOfCharacter(from: .whitespacesAndNewlines) == nil else { throw EngineListError.keywordHasWhitespace }
             guard !engine.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw EngineListError.emptyName }
             guard engine.url.contains("{query}") else { throw EngineListError.missingQueryPlaceholder }
+            // The app opens these with NSWorkspace, so anything but http(s) could launch apps, files or mounts.
+            let scheme = engine.url.lowercased()
+            guard scheme.hasPrefix("http://") || scheme.hasPrefix("https://") else { throw EngineListError.notWebURL }
             guard seen.insert(engine.keyword.lowercased()).inserted else { throw EngineListError.duplicateKeyword(engine.keyword) }
         }
     }

@@ -11,6 +11,10 @@ import Observation
     init() {
         if let shared = SharedEngines.load() {
             list = shared
+        } else if let url = SharedEngines.fileURL, FileManager.default.fileExists(atPath: url.path) {
+            // Present but invalid: keep the user's file untouched rather than overwrite it with defaults.
+            list = .defaults
+            error = "Your saved engine list couldn't be read, so defaults are shown. Fix or import a list to replace it."
         } else {
             list = (try? Data(contentsOf: Self.legacyFileURL)).flatMap { try? EngineList.decode($0) } ?? .defaults
             try? SharedEngines.save(list) // the Safari extension reads this file
@@ -66,6 +70,7 @@ import Observation
         case .keywordHasWhitespace: "Keywords can't contain spaces."
         case .emptyName: "An engine name is empty."
         case .missingQueryPlaceholder: "An engine URL is missing {query}."
+        case .notWebURL: "Engine URLs must start with http:// or https://."
         case .duplicateKeyword(let k): "Keyword \"\(k)\" is already used."
         }
     }

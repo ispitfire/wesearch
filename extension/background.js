@@ -1,7 +1,7 @@
 // Chrome runs this as a service worker (load engines.js here); Safari loads engines.js first via manifest "scripts".
 if (typeof importScripts === 'function' && !globalThis.wesearchEngines) importScripts('engines.js', 'native.js');
 const { buildRules, validateEngineList } = globalThis.wesearchEngines;
-const { askApp } = globalThis.wesearchNative;
+const { askApp, hasApp } = globalThis.wesearchNative;
 
 const api = globalThis.browser ?? chrome;
 
@@ -39,7 +39,9 @@ async function pullFromApp() {
 
 async function init() {
   await syncRules(await loadList());
-  if (await pullFromApp()) api.alarms.create('pull-from-app', { periodInMinutes: 1 }); // picks up edits made in the app
+  // Poll even if this first pull fails (app not answering yet): later pulls pick up edits made in the app.
+  if (hasApp) api.alarms.create('pull-from-app', { periodInMinutes: 1 });
+  await pullFromApp();
 }
 
 api.runtime.onInstalled.addListener(init);

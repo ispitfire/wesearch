@@ -25,6 +25,7 @@ function validateEngineList(data) {
     if (/\s/.test(e.keyword)) return { ok: false, error: `${at}: keyword "${e.keyword}" contains a space.` };
     if (!isNonEmptyString(e.name)) return { ok: false, error: `${at}: name is empty.` };
     if (typeof e.url !== 'string' || !e.url.includes('{query}')) return { ok: false, error: `${at}: url must contain {query}.` };
+    if (!/^https?:\/\//i.test(e.url)) return { ok: false, error: `${at}: url must start with http:// or https://.` };
     const k = e.keyword.toLowerCase();
     if (seen.has(k)) return { ok: false, error: `Keyword "${e.keyword}" is used twice.` };
     seen.add(k);
@@ -44,17 +45,19 @@ function buildRules(engines) {
   const rules = [];
   for (const { host, path, param } of WATCHED_HOSTS) {
     for (const engine of engines) {
-      const keyword = escapeRegex(encodeURIComponent(engine.keyword));
+      const loose = encodeURIComponent(engine.keyword);
+      // Browsers may send !'()* percent-encoded; encodeURIComponent leaves them bare, so match both forms.
+      const strict = loose.replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
       // DNR re-checks redirected requests: a leading %20 (trimmed by the engine) stops "g g apple" chaining into "apple".
       const query = WATCHED_HOSTS.some((w) => engine.url.startsWith(`https://${w.host}${w.path}`)) ? '%20\\1' : '\\1';
       // One rule per space encoding: Safari's regex engine rejects alternation ("+|%20") and drops the whole rule.
-      for (const space of ['\\+', '%20']) {
+      for (const keyword of new Set([loose, strict].map(escapeRegex))) for (const space of ['\\+', '%20']) {
         rules.push({
           id: rules.length + 1,
           priority: 1,
           action: {
             type: 'redirect',
-            redirect: { regexSubstitution: engine.url.replace(/\\/g, '\\\\').replace('{query}', query) },
+            redirect: { regexSubstitution: engine.url.replace(/\\/g, '\\\\').replaceAll('{query}', query) },
           },
           condition: {
             regexFilter: `^https://${escapeRegex(host)}${escapeRegex(path)}\\?(?:[^#]*&)?${param}=${keyword}${space}([^&#]+)`,
