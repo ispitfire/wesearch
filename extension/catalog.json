@@ -90,13 +90,6 @@
       "url": "https://github.com/search?q={query}"
     },
     {
-      "name": "Glowstery",
-      "keywords": [
-        "glo"
-      ],
-      "url": "https://glowstery.com/search?q={query}"
-    },
-    {
       "name": "Google",
       "keywords": [
         "g",
