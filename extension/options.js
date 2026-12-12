@@ -1,0 +1,65 @@
+import { validateEngineList, withKeyword } from './engines.js';
+
+const api = globalThis.browser ?? chrome;
+const $ = (id) => document.getElementById(id);
+let list;
+
+const showError = (msg) => { $('error').textContent = msg ?? ''; };
+
+async function save(next) {
+  list = next;
+  await api.storage.local.set({ engineList: list });
+  render();
+}
+
+function render() {
+  const rows = $('rows');
+  rows.replaceChildren();
+  list.engines.forEach((engine, index) => {
+    const tr = document.createElement('tr');
+    const name = document.createElement('td');
+    name.textContent = engine.name;
+    const kwCell = document.createElement('td');
+    const input = document.createElement('input');
+    input.className = 'kw';
+    input.value = engine.keyword;
+    input.setAttribute('aria-label', `Keyword for ${engine.name}`);
+    input.addEventListener('change', () => {
+      const r = withKeyword(list, index, input.value.trim());
+      if (r.ok) { showError(); save(r.list); } else { showError(r.error); input.value = engine.keyword; }
+    });
+    kwCell.append(input);
+    const url = document.createElement('td');
+    url.className = 'url';
+    url.textContent = engine.url;
+    tr.append(name, kwCell, url);
+    rows.append(tr);
+  });
+}
+
+$('export').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'wesearch-engines.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); // Safari cancels the download if revoked synchronously
+});
+
+$('import').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { return showError('That file is not valid JSON.'); }
+  const r = validateEngineList(data);
+  if (!r.ok) return showError(`Import rejected: ${r.error}`);
+  showError();
+  save(r.list);
+});
+
+const { engineList } = await api.storage.local.get('engineList');
+const r = validateEngineList(engineList);
+list = r.ok ? r.list : await (await fetch(api.runtime.getURL('default-engines.json'))).json();
+render();
