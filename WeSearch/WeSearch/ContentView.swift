@@ -35,12 +35,18 @@ struct ContentView: View {
             EngineCard(store: store)
 
             if let error = store.error {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.danger)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.danger.opacity(0.12), in: .rect(cornerRadius: 8))
-                    .accessibilityLabel("Error: \(error)")
+                HStack(alignment: .top) {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Color.danger)
+                        .accessibilityLabel("Error: \(error)")
+                    Spacer()
+                    // Errors from import/export have no later success to clear them.
+                    Button("Dismiss", systemImage: "xmark") { store.error = nil }
+                        .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.danger.opacity(0.12), in: .rect(cornerRadius: 8))
             }
 
             HStack {
@@ -58,7 +64,7 @@ struct ContentView: View {
                     }
                 }
                 Spacer()
-                Text("Safari syncs within a minute.")
+                Text("Safari and Chrome sync within a minute.")
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)
             }
             .padding(.top, 4)
@@ -229,6 +235,7 @@ private struct EngineRow: View {
     let remove: () -> Void
     let commit: (String) -> Void
     @State private var hovering = false
+    @FocusState private var removeFocused: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -246,8 +253,9 @@ private struct EngineRow: View {
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
                     .help("Remove \(engine.name)")
-                    .opacity(hovering ? 1 : 0) // shown on hover; VoiceOver still reaches it
-                    .animation(.easeOut(duration: 0.12), value: hovering)
+                    .focused($removeFocused)
+                    .opacity(hovering || removeFocused ? 1 : 0) // on hover or keyboard focus; VoiceOver always reaches it
+                    .animation(.easeOut(duration: 0.12), value: hovering || removeFocused)
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)

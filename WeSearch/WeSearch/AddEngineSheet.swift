@@ -5,6 +5,7 @@ struct AddEngineSheet: View {
     let store: EngineStore
     @Environment(\.dismiss) private var dismiss
     @State private var filter = ""
+    @FocusState private var filterFocused: Bool
     @State private var name = ""
     @State private var keyword = ""
     @State private var url = ""
@@ -24,6 +25,8 @@ struct AddEngineSheet: View {
             Text("Add an engine").font(.title2.weight(.semibold))
             TextField("Search engines", text: $filter)
                 .textFieldStyle(.roundedBorder)
+                .focused($filterFocused)
+                .onAppear { filterFocused = true } // start typing straight away
 
             List(matches) { entry in
                 CatalogRow(entry: entry, keyword: store.list.freeKeyword(for: entry),
