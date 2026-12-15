@@ -8,6 +8,8 @@ struct AddEngineSheet: View {
     @State private var name = ""
     @State private var keyword = ""
     @State private var url = ""
+    /// Local on purpose: the main window's banner (`store.error`) is not this sheet's to clear.
+    @State private var error: String?
 
     private var matches: [CatalogEntry] {
         let q = filter.trimmingCharacters(in: .whitespaces).lowercased()
@@ -26,7 +28,7 @@ struct AddEngineSheet: View {
             List(matches) { entry in
                 CatalogRow(entry: entry, keyword: store.list.freeKeyword(for: entry),
                            added: store.list.contains(url: entry.url)) {
-                    store.add(entry)
+                    error = store.add(entry)
                 }
             }
             .listStyle(.inset)
@@ -49,7 +51,7 @@ struct AddEngineSheet: View {
             }
             Text("Put {query} (or %s) where the search terms go.").font(.callout).foregroundStyle(.secondary)
 
-            if let error = store.error {
+            if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.danger)
             }
 
@@ -63,16 +65,14 @@ struct AddEngineSheet: View {
         }
         .padding(20)
         .frame(width: 520, height: 600)
-        .onAppear { store.error = nil }
     }
 
     private func addCustom() {
         let entry = CatalogEntry(name: name.trimmingCharacters(in: .whitespaces), keywords: [],
                                  url: url.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "%s", with: "{query}"))
         let typed = keyword.trimmingCharacters(in: .whitespaces)
-        if store.add(entry, keyword: typed.isEmpty ? nil : typed) {
-            name = ""; keyword = ""; url = ""
-        }
+        error = store.add(entry, keyword: typed.isEmpty ? nil : typed)
+        if error == nil { name = ""; keyword = ""; url = "" }
     }
 }
 

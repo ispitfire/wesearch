@@ -22,16 +22,12 @@ struct WeSearchApp: App {
     var body: some Scene {
         Window("WeSearch", id: "main") {
             ContentView(store: store)
-                .onOpenURL { url in
-                    if let q = searchQuery(fromSchemeURL: url), let target = searchURL(for: q, engines: store.list.engines) {
-                        NSWorkspace.shared.open(target)
-                    }
-                }
                 // Dock icon only while the window is open; closed, the app lives in the menu bar.
                 .onAppear { NSApp.setActivationPolicy(.regular) }
                 .onDisappear { NSApp.setActivationPolicy(.accessory) }
         }
-        .handlesExternalEvents(matching: ["*"])
+        // Default is to open this window for every external event, including wesearch:// URLs; AppDelegate handles those.
+        .handlesExternalEvents(matching: [])
 
         MenuBarExtra {
             MenuBarMenu()
@@ -59,6 +55,17 @@ private struct MenuBarMenu: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Closing the window keeps WeSearch running in the menu bar; quit from there or with ⌘Q.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// wesearch://search?q=... runs the search without opening the window. Handled here, not with `onOpenURL`,
+    /// which lives in the window and would bring it (and the Dock icon) back for every search.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let engines = (SharedEngines.load() ?? .defaults).engines
+        for url in urls {
+            if let q = searchQuery(fromSchemeURL: url), let target = searchURL(for: q, engines: engines) {
+                NSWorkspace.shared.open(target)
+            }
+        }
+    }
 }
 
 /// Menu bar icon: a keycap with "ws" (the keyword) and an arrow leaving it (sent to the engine).

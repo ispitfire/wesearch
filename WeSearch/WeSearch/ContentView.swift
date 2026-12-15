@@ -66,7 +66,7 @@ struct ContentView: View {
         .padding(24)
         .frame(minWidth: 600, minHeight: 540)
         .sheet(isPresented: $adding) { AddEngineSheet(store: store) }
-        .tint(Color.brand.ink(scheme)) // raw brand violet is too dark for button text on dark backgrounds
+        .tint(Color.brand.ink(scheme)) // raw brand blue is too dark for button text on dark backgrounds
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             if case .success(let url) = result { store.importJSON(from: url) }
         }
@@ -210,9 +210,10 @@ private struct EngineCard: View {
 
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(store.list.engines.enumerated()), id: \.offset) { index, engine in
+            // The row id comes from the store, not the position, so removing a row doesn't hand its state to the next one.
+            ForEach(Array(store.rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { Divider().padding(.leading, badgeWidth + 28) } // aligns with the engine name
-                EngineRow(engine: engine, color: EngineBadge.color(at: index), badgeWidth: badgeWidth,
+                EngineRow(engine: row.engine, color: EngineBadge.color(at: index), badgeWidth: badgeWidth,
                           canRemove: store.list.engines.count > 1,
                           remove: { store.remove(at: index) }) { store.setKeyword($0, at: index) }
             }
