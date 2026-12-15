@@ -215,7 +215,7 @@ private struct EngineCard: View {
                 if index > 0 { Divider().padding(.leading, badgeWidth + 28) } // aligns with the engine name
                 EngineRow(engine: row.engine, color: EngineBadge.color(at: index), badgeWidth: badgeWidth,
                           canRemove: store.list.engines.count > 1,
-                          remove: { store.remove(at: index) }) { store.setKeyword($0, at: index) }
+                          remove: { store.remove(id: row.id) }) { store.setKeyword($0, id: row.id) }
             }
         }
     }

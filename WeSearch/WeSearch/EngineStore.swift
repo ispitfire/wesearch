@@ -47,8 +47,8 @@ import Observation
         assert(rowIDs.count == list.engines.count, "rowIDs must stay in step with the engines")
     }
 
-    func setKeyword(_ keyword: String, at index: Int) {
-        guard list.engines.indices.contains(index) else { return }
+    func setKeyword(_ keyword: String, id: UUID) {
+        guard let index = rowIDs.firstIndex(of: id) else { return }
         var next = list
         next.engines[index].keyword = keyword.trimmingCharacters(in: .whitespacesAndNewlines)
         apply(next)
@@ -73,8 +73,8 @@ import Observation
         }
     }
 
-    func remove(at index: Int) {
-        guard list.engines.indices.contains(index) else { return }
+    func remove(id: UUID) {
+        guard let index = rowIDs.firstIndex(of: id) else { return }
         do {
             var ids = rowIDs
             ids.remove(at: index)
